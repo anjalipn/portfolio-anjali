@@ -1,0 +1,59 @@
+name: Deploy AI Agent to Hugging Face Spaces
+
+on:
+  push:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  deploy-ai-agent:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install huggingface_hub
+
+      - name: Push to Hugging Face Space
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_ID: ${{ secrets.HF_SPACE_ID }}
+        run: |
+          python -c "
+          from huggingface_hub import HfApi, login
+          import os
+          
+          # Login to Hugging Face
+          login(token=os.environ['HF_TOKEN'], add_to_git_credential=True)
+          
+          # Push to Space
+          api = HfApi()
+          space_id = os.environ.get('HF_SPACE_ID', 'anjalipn/portfolio-ai-agent')
+          
+          print(f'🚀 Pushing to Hugging Face Space: {space_id}')
+          api.upload_folder(
+              folder_path='.',
+              repo_id=space_id,
+              repo_type='space',
+              ignore_patterns=['.git/**', 'venv/**', '__pycache__/**', '*.pyc', 'static-site/**', '.github/**']
+          )
+          
+          print(f'✅ Successfully pushed to {space_id}')
+          print(f'🌐 Space URL: https://huggingface.co/spaces/{space_id}')
+          "
+
+      - name: Deployment status
+        run: |
+          echo "✅ AI agent deployed to Hugging Face Spaces"
+          echo "🔗 Space: ${{ secrets.HF_SPACE_ID }}"
+
